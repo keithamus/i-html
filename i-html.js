@@ -99,7 +99,7 @@ export class IHTMLElement extends HTMLElement {
   }
 
   set credentials(value) {
-    this.setAttribute(credentials, value)
+    this.setAttribute('credentials', value)
   }
 
   get #defaultTarget() {
