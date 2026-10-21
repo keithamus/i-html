@@ -291,8 +291,9 @@ export class IHTMLElement extends HTMLElement {
     if (!options && !this.#fetchController?.signal.aborted && this.#fetchController?.src == src.toString()) return
     clearTimeout(this.#refreshTimer)
     this.#fetchController.abort()
-    this.#fetchController = new AbortController()
-    this.#fetchController.src = src.toString()
+    const controller = new AbortController()
+    controller.src = src.toString()
+    this.#fetchController = controller
     this.#internals.states.delete('error')
     this.#internals.states.delete('waiting')
     this.#internals.states.add('loading')
@@ -300,6 +301,7 @@ export class IHTMLElement extends HTMLElement {
     // which states events must be dispatched after "queue a task".
     // https://www.w3.org/TR/html52/semantics-embedded-content.html#the-img-element
     await queueATask()
+    if (controller !== this.#fetchController) return
     let error = false
     try {
       const method = options?.method || 'GET'
@@ -323,11 +325,12 @@ export class IHTMLElement extends HTMLElement {
     } catch (e) {
       error = e
     } finally {
-      this.#fetchController.abort()
+      controller.abort()
       // We mimic the same event order as <img>, including the spec
       // which states events must be dispatched after "queue a task".
       // https://www.w3.org/TR/html52/semantics-embedded-content.html#the-img-element
       await queueATask()
+      if (controller !== this.#fetchController) return
       this.#internals.states.delete('loading')
       this.#internals.states.delete('streaming')
       this.#internals.states.add(error ? 'error' : 'loaded')
