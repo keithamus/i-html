@@ -484,14 +484,17 @@
         <a
           href="https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events"
           >Server-Side Events</a
-        >. A connection will be open and for each event fired, the response will
-        be converted using <code>DOMParser</code> and replaced. This allows for
-        many replacements with one request (this could be useful, for example,
-        to show a notification count for a user). The connection will be kept
-        open and replacing contents until either the server drops out, the
-        browser closes the <code>EventSource</code>, the element is removed from
-        the DOM, or the <code>src=</code> or <code>accept=</code> attributes
-        change value.
+        >. A connection will be open and for each <code>message</code> event,
+        the event data will be converted using <code>DOMParser</code> and
+        replaced. This allows for many replacements with one request (this could
+        be useful, for example, to show a notification count for a user). The
+        connection will be kept open and replacing contents until either the
+        server sends an event named <code>close</code> (<code>event: close</code>),
+        the connection fails without the browser retrying, the element is
+        removed from the DOM, or the <code>src=</code> or <code>accept=</code>
+        attributes change value. If the connection drops and the browser
+        reconnects, the element moves back to the <code>loading</code> state
+        until the connection reopens.
       </p>
 
       <h3 id="insertion-mode">Insertion Mode</h3>

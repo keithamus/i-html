@@ -159,6 +159,7 @@ export class IHTMLElement extends HTMLElement {
     if (htmlMime.test(accept)) return accept
     if (svgMime.test(accept)) return accept
     if (xmlMime.test(accept)) return accept
+    if (eventStreamMime.test(accept)) return accept
     if (wildcardMime.test(accept)) return accept
     return 'text/html'
   }
@@ -337,14 +338,14 @@ export class IHTMLElement extends HTMLElement {
   }
 
   async #stream(request) {
-    const source = new EventSource(request.src)
+    const source = new EventSource(request.url, {withCredentials: request.credentials === 'include'})
     this.#fetchController.signal.addEventListener('abort', () => {
       source.close()
     })
     let open = false
     source.addEventListener('message', e => {
       if (!open) return
-      this.#parseAndInject(message.data, 'text/html')
+      this.#parseAndInject(e.data, 'text/html')
     })
     await new Promise((resolve, reject) => {
       source.addEventListener('open', resolve, {once: true})
@@ -354,9 +355,17 @@ export class IHTMLElement extends HTMLElement {
     this.dispatchEvent(new Event('open'))
     this.#internals.states.delete('loading')
     this.#internals.states.add('streaming')
+    source.addEventListener('open', () => {
+      this.#internals.states.delete('loading')
+      this.#internals.states.add('streaming')
+    })
     await new Promise((resolve, reject) => {
       source.addEventListener('close', resolve, {once: true})
-      source.addEventListener('error', reject, {once: true})
+      source.addEventListener('error', e => {
+        if (source.readyState === EventSource.CLOSED) return reject(e)
+        this.#internals.states.delete('streaming')
+        this.#internals.states.add('loading')
+      })
     })
   }
 
