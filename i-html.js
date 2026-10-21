@@ -305,11 +305,12 @@ export class IHTMLElement extends HTMLElement {
     let error = false
     try {
       const method = options?.method || 'GET'
+      const stream = method === 'GET' && eventStreamMime.test(this.accept)
       const fetchOptions = {
         method,
         credentials: this.credentials,
         headers: {
-          Accept: this.accept,
+          Accept: stream || !eventStreamMime.test(this.accept) ? this.accept : 'text/html',
         },
       }
       if (options?.body) {
@@ -317,7 +318,7 @@ export class IHTMLElement extends HTMLElement {
         fetchOptions.headers['Content-Type'] = 'application/x-www-form-urlencoded'
       }
       const request = new RequestEvent(new Request(src, fetchOptions))
-      if (eventStreamMime.test(this.accept)) {
+      if (stream) {
         await this.#stream(request.request)
       } else {
         await this.#loadOnce(request.request)
